@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { findExpenseRule } from '@/lib/ruleMatch';
 import { Upload, FileSpreadsheet, Check, AlertCircle, X } from 'lucide-react';
 import { Layout } from '@/components/Layout';
 import { Card } from '@/components/ui/Card';
@@ -87,9 +88,7 @@ export function ImportExpensesForm() {
     const needManual: ParsedExpense[] = [];
 
     expenses.forEach((expense) => {
-      const rule = expenseRules.find(
-        (r) => r.expense_name.toLowerCase() === expense.name.toLowerCase()
-      );
+      const rule = findExpenseRule(expenseRules, expense.name, expense.amount);
 
       if (rule) {
         // Auto-classify
@@ -213,9 +212,10 @@ export function ImportExpensesForm() {
           frequency: classification.frequency,
           amount_type: classification.amount_type,
           expense_type: classification.expense_type,
-          payment_method: classification.payment_method
+          payment_method: classification.payment_method,
+          amount: null
         },
-        { onConflict: 'household_id,expense_name' }
+        { onConflict: 'household_id,expense_name,amount' }
       );
     }
 

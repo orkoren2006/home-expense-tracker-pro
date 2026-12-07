@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
+import { findIncomeRule } from '@/lib/ruleMatch';
 import { Search, Filter, Edit2, Trash2, Download, Plus, X, ArrowUpDown, ArrowUp, ArrowDown, CheckSquare, Square, BookOpen } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { Layout } from '@/components/Layout';
@@ -390,9 +391,7 @@ export default function Incomes() {
     if (!supabase || !household || pendingBulkRuleNames.length === 0) return;
 
     for (const name of pendingBulkRuleNames) {
-      const existingRule = incomeRules.find(
-        (rule) => rule.income_name.toLowerCase() === name.toLowerCase()
-      );
+      const existingRule = findIncomeRule(incomeRules, name, null);
 
       const ruleData: Record<string, unknown> = {};
       if (pendingBulkRuleUpdates.frequency) ruleData.frequency = pendingBulkRuleUpdates.frequency;
@@ -466,9 +465,7 @@ export default function Incomes() {
   const proceedToDetails = () => {
     if (!newIncomeName.trim()) return;
 
-    const matchingRule = incomeRules.find(
-      (rule) => rule.income_name.toLowerCase() === newIncomeName.trim().toLowerCase()
-    );
+    const matchingRule = findIncomeRule(incomeRules, newIncomeName, newIncomeAmount);
 
     if (matchingRule) {
       setNewIncomeFrequency(matchingRule.frequency as Frequency);
@@ -500,9 +497,10 @@ export default function Incomes() {
           amount_type: newIncomeAmountType,
           payment_method: newIncomePaymentMethod,
           source: newIncomeSource,
-          notes: newIncomeNotes.trim() || null
+          notes: newIncomeNotes.trim() || null,
+          amount: null
         },
-        { onConflict: 'household_id,income_name' }
+        { onConflict: 'household_id,income_name,amount' }
       );
       if (ruleError) {
         console.error('Error saving income rule:', ruleError);
@@ -584,9 +582,9 @@ export default function Incomes() {
   const handleSaveWithRule = async () => {
     if (!supabase || !household || !pendingIncomeUpdate) return;
 
-    const existingRule = incomeRules.find(
-      (rule) => rule.income_name.toLowerCase() === pendingIncomeUpdate.name.trim().toLowerCase()
-    );
+    // Updates the rule this income actually matches (an amount-specific one if
+    // there is one); a new rule is created name-only.
+    const existingRule = findIncomeRule(incomeRules, pendingIncomeUpdate.name, pendingIncomeUpdate.amount);
 
     if (existingRule) {
       await supabase.
@@ -737,7 +735,7 @@ export default function Incomes() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            {incomeRules.find((r) => r.income_name.toLowerCase() === newIncomeName.trim().toLowerCase()) &&
+            {findIncomeRule(incomeRules, newIncomeName, newIncomeAmount) &&
           <div data-ev-id="ev_0ab69dab74" className="bg-green-500/10 text-green-700 dark:text-green-400 rounded-lg p-3 mb-4 text-sm">
                 ✓ נמצא כלל מתאים - הסיווגים הוזנו אוטומטית
               </div>
@@ -1113,7 +1111,7 @@ export default function Incomes() {
                 onChange={(e) => setEditingIncome({ ...editingIncome, notes: e.target.value })} />
 
                 {/* Rule indicator */}
-                {incomeRules.find((r) => r.income_name.toLowerCase() === editingIncome.name.trim().toLowerCase()) ?
+                {findIncomeRule(incomeRules, editingIncome.name, editingIncome.amount) ?
               <div data-ev-id="ev_6e71b6644d" className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400 bg-green-500/10 rounded-lg p-3">
                     <BookOpen className="w-4 h-4" />
                     <span data-ev-id="ev_ba257cd193">קיים כלל להכנסה זו</span>

@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
+import { parseRuleAmount, ruleSaveErrorMessage, formatRuleAmount } from '@/lib/ruleMatch';
 import { Search, Edit2, Trash2, Plus, FileText, Download, CheckSquare, Square, Filter, X, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { Layout } from '@/components/Layout';
@@ -50,6 +51,7 @@ export default function Rules() {
 
   // New rule form
   const [newRuleName, setNewRuleName] = useState('');
+  const [newRuleAmount, setNewRuleAmount] = useState('');
   const [newRuleCategoryId, setNewRuleCategoryId] = useState('');
   const [newRuleFrequency, setNewRuleFrequency] = useState<Frequency>('one_time');
   const [newRuleAmountType, setNewRuleAmountType] = useState<AmountType>('variable');
@@ -197,6 +199,7 @@ export default function Rules() {
     const { error } = await supabase.from('expense_rules').insert({
       household_id: household.id,
       expense_name: newRuleName.trim(),
+      amount: parseRuleAmount(newRuleAmount),
       category_id: newRuleCategoryId || null,
       frequency: newRuleFrequency,
       amount_type: newRuleAmountType,
@@ -206,8 +209,10 @@ export default function Rules() {
       notes: newRuleNotes.trim() || null
     });
 
+    if (error) alert(ruleSaveErrorMessage(error));
     if (!error) {
       setNewRuleName('');
+      setNewRuleAmount('');
       setNewRuleCategoryId('');
       setNewRuleFrequency('one_time');
       setNewRuleAmountType('variable');
@@ -228,6 +233,7 @@ export default function Rules() {
     from('expense_rules').
     update({
       expense_name: rule.expense_name,
+      amount: parseRuleAmount(rule.amount),
       category_id: rule.category_id || null,
       frequency: rule.frequency,
       amount_type: rule.amount_type,
@@ -238,8 +244,9 @@ export default function Rules() {
     }).
     eq('id', rule.id);
 
+    if (error) alert(ruleSaveErrorMessage(error));
     if (!error) {
-      setRules((prev) => prev.map((r) => r.id === rule.id ? rule : r));
+      setRules((prev) => prev.map((r) => r.id === rule.id ? { ...rule, amount: parseRuleAmount(rule.amount) } : r));
       setEditingRule(null);
     }
   };
@@ -405,6 +412,14 @@ export default function Rules() {
               placeholder="לדוגמה: סופר יהודה"
               value={newRuleName}
               onChange={(e) => setNewRuleName(e.target.value)} />
+
+              <Input
+              label="סכום (אופציונלי)"
+              type="number"
+              step="0.01"
+              placeholder="ריק = כל סכום"
+              value={newRuleAmount}
+              onChange={(e) => setNewRuleAmount(e.target.value)} />
 
               <Select
               label="קטגוריה"
@@ -734,6 +749,7 @@ export default function Rules() {
                         {visibleColumns.includes('expense_name') &&
                       <td data-ev-id="ev_c703844347" className="p-3">
                           <p data-ev-id="ev_d90ce3db6f" className="font-medium text-foreground">{rule.expense_name}</p>
+                          {rule.amount != null && <p className="text-xs text-muted-foreground">רק בסכום {formatRuleAmount(rule.amount)}</p>}
                         </td>
                       }
                         {visibleColumns.includes('category') &&
@@ -819,6 +835,14 @@ export default function Rules() {
                 label="שם ההוצאה"
                 value={editingRule.expense_name}
                 onChange={(e) => setEditingRule({ ...editingRule, expense_name: e.target.value })} />
+
+                <Input
+                label="סכום (אופציונלי)"
+                type="number"
+                step="0.01"
+                placeholder="ריק = כל סכום"
+                value={editingRule.amount ?? ''}
+                onChange={(e) => setEditingRule({ ...editingRule, amount: e.target.value === '' ? null : Number(e.target.value) })} />
 
                 <Select
                 label="קטגוריה"

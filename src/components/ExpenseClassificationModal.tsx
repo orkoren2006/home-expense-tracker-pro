@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { findExpenseRule } from '@/lib/ruleMatch';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
@@ -35,9 +36,7 @@ export function ExpenseClassificationModal({
   const { categories, creditCards, expenseRules, defaultSettings, classificationOptions } = useHousehold();
 
   // Check if there's an existing rule for this expense name
-  const existingRule = expenseRules.find(
-    (rule) => rule.expense_name.toLowerCase() === expense.name.toLowerCase()
-  );
+  const existingRule = findExpenseRule(expenseRules, expense.name, expense.amount);
 
   const expenseCategories = categories.filter((c) => c.type === 'expense');
 

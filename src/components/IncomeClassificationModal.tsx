@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { findIncomeRule } from '@/lib/ruleMatch';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
@@ -33,9 +34,7 @@ export function IncomeClassificationModal({
   const { incomeRules, classificationOptions, defaultIncomeSettings } = useHousehold();
 
   // Check if there's an existing rule for this income name
-  const existingRule = incomeRules.find(
-    (rule) => rule.income_name.toLowerCase() === income.name.toLowerCase()
-  );
+  const existingRule = findIncomeRule(incomeRules, income.name, income.amount);
 
   const [frequency, setFrequency] = useState<Frequency>(
     existingRule?.frequency || defaultIncomeSettings?.frequency || 'monthly'

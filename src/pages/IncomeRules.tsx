@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
+import { parseRuleAmount, ruleSaveErrorMessage, formatRuleAmount } from '@/lib/ruleMatch';
 import { Search, Edit2, Trash2, Plus, Download, CheckSquare, Square, Filter, X, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { Layout } from '@/components/Layout';
@@ -47,6 +48,7 @@ export default function IncomeRules() {
 
   // New rule form
   const [newRuleName, setNewRuleName] = useState('');
+  const [newRuleAmount, setNewRuleAmount] = useState('');
   const [newRuleFrequency, setNewRuleFrequency] = useState<Frequency>('monthly');
   const [newRuleAmountType, setNewRuleAmountType] = useState<AmountType>('fixed');
   const [newRuleSource, setNewRuleSource] = useState<IncomeSource>('work');
@@ -177,17 +179,20 @@ export default function IncomeRules() {
       {
         household_id: household.id,
         income_name: newRuleName.trim(),
+        amount: parseRuleAmount(newRuleAmount),
         frequency: newRuleFrequency,
         amount_type: newRuleAmountType,
         source: newRuleSource,
         payment_method: newRulePaymentMethod,
         notes: newRuleNotes.trim() || null
       },
-      { onConflict: 'household_id,income_name' }
+      { onConflict: 'household_id,income_name,amount' }
     );
 
+    if (error) alert(ruleSaveErrorMessage(error));
     if (!error) {
       setNewRuleName('');
+      setNewRuleAmount('');
       setNewRuleFrequency('monthly');
       setNewRuleAmountType('fixed');
       setNewRuleSource('work');
@@ -207,6 +212,7 @@ export default function IncomeRules() {
     from('income_rules').
     update({
       income_name: rule.income_name,
+      amount: parseRuleAmount(rule.amount),
       frequency: rule.frequency,
       amount_type: rule.amount_type,
       source: rule.source,
@@ -215,8 +221,9 @@ export default function IncomeRules() {
     }).
     eq('id', rule.id);
 
+    if (error) alert(ruleSaveErrorMessage(error));
     if (!error) {
-      setRules((prev) => prev.map((r) => r.id === rule.id ? rule : r));
+      setRules((prev) => prev.map((r) => r.id === rule.id ? { ...rule, amount: parseRuleAmount(rule.amount) } : r));
       setEditingRule(null);
       await refreshData();
     }
@@ -344,6 +351,14 @@ export default function IncomeRules() {
               placeholder="לדוגמה: משכורת"
               value={newRuleName}
               onChange={(e) => setNewRuleName(e.target.value)} />
+
+              <Input
+              label="סכום (אופציונלי)"
+              type="number"
+              step="0.01"
+              placeholder="ריק = כל סכום"
+              value={newRuleAmount}
+              onChange={(e) => setNewRuleAmount(e.target.value)} />
 
               <Select
               label="מקור"
@@ -648,6 +663,16 @@ export default function IncomeRules() {
 
 
                   <span data-ev-id="ev_9e89942726" className="text-foreground">{rule.income_name}</span>
+                  }
+                      {editingRule?.id === rule.id ?
+                  <Input
+                    type="number"
+                    step="0.01"
+                    placeholder="סכום (ריק = כל סכום)"
+                    value={editingRule.amount ?? ''}
+                    onChange={(e) => setEditingRule({ ...editingRule, amount: e.target.value === '' ? null : Number(e.target.value) })}
+                    className="min-w-[150px] mt-1" /> :
+                  rule.amount != null && <p className="text-xs text-muted-foreground">רק בסכום {formatRuleAmount(rule.amount)}</p>
                   }
                     </td>
                 }

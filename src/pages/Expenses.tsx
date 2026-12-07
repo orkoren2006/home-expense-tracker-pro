@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
+import { findExpenseRule } from '@/lib/ruleMatch';
 import { Search, Filter, Edit2, Trash2, Download, CheckSquare, Square, X, ArrowUpDown, ArrowUp, ArrowDown, Plus, BookOpen } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { Layout } from '@/components/Layout';
@@ -374,9 +375,7 @@ export default function Expenses() {
     console.log('Available rules:', expenseRules.map((r) => r.expense_name));
 
     // Check if there's a matching rule
-    const matchingRule = expenseRules.find(
-      (rule) => rule.expense_name.toLowerCase() === newExpenseName.trim().toLowerCase()
-    );
+    const matchingRule = findExpenseRule(expenseRules, newExpenseName, newExpenseAmount);
 
     console.log('Matching rule found:', matchingRule);
 
@@ -486,9 +485,9 @@ export default function Expenses() {
     if (!supabase || !household || !pendingExpenseUpdate) return;
 
     // Check if rule exists
-    const existingRule = expenseRules.find(
-      (rule) => rule.expense_name.toLowerCase() === pendingExpenseUpdate.name.trim().toLowerCase()
-    );
+    // Updates the rule this expense actually matches (an amount-specific one if
+    // there is one); a new rule is created name-only.
+    const existingRule = findExpenseRule(expenseRules, pendingExpenseUpdate.name, pendingExpenseUpdate.amount);
 
     if (existingRule) {
       // Update existing rule
@@ -622,9 +621,7 @@ export default function Expenses() {
     if (!supabase || !household || pendingBulkRuleNames.length === 0) return;
 
     for (const name of pendingBulkRuleNames) {
-      const existingRule = expenseRules.find(
-        (rule) => rule.expense_name.toLowerCase() === name.toLowerCase()
-      );
+      const existingRule = findExpenseRule(expenseRules, name, null);
 
       const ruleData: Record<string, unknown> = {};
       if (pendingBulkRuleUpdates.category_id !== undefined) ruleData.category_id = pendingBulkRuleUpdates.category_id;
@@ -807,7 +804,7 @@ export default function Expenses() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            {expenseRules.find((r) => r.expense_name.toLowerCase() === newExpenseName.trim().toLowerCase()) &&
+            {findExpenseRule(expenseRules, newExpenseName, newExpenseAmount) &&
           <div data-ev-id="ev_1d636e51a1" className="bg-green-500/10 text-green-700 dark:text-green-400 rounded-lg p-3 mb-4 text-sm">
                 ✓ נמצא כלל מתאים - הסיווגים הוזנו אוטומטית
               </div>
@@ -1275,7 +1272,7 @@ export default function Expenses() {
                 onChange={(e) => setEditingExpense({ ...editingExpense, notes: e.target.value })} />
 
                 {/* Rule indicator */}
-                {expenseRules.find((r) => r.expense_name.toLowerCase() === editingExpense.name.trim().toLowerCase()) ?
+                {findExpenseRule(expenseRules, editingExpense.name, editingExpense.amount) ?
               <div data-ev-id="ev_58f3286d8e" className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400 bg-green-500/10 rounded-lg p-3">
                     <BookOpen className="w-4 h-4" />
                     <span data-ev-id="ev_06a42658f7">קיים כלל להוצאה זו</span>

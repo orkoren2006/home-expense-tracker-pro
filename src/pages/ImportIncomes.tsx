@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { findIncomeRule } from '@/lib/ruleMatch';
 import { Upload, FileSpreadsheet, Check, AlertCircle, X } from 'lucide-react';
 import { Layout } from '@/components/Layout';
 import { Card } from '@/components/ui/Card';
@@ -82,9 +83,7 @@ export function ImportIncomesForm() {
     const needManual: ParsedIncome[] = [];
 
     incomes.forEach((income) => {
-      const rule = incomeRules.find(
-        (r) => r.income_name.toLowerCase() === income.name.toLowerCase()
-      );
+      const rule = findIncomeRule(incomeRules, income.name, income.amount);
 
       if (rule) {
         autoList.push({
@@ -266,9 +265,10 @@ export function ImportIncomesForm() {
           frequency: classification.frequency,
           amount_type: classification.amount_type,
           payment_method: classification.payment_method,
-          source: classification.source
+          source: classification.source,
+          amount: null
         },
-        { onConflict: 'household_id,income_name' }
+        { onConflict: 'household_id,income_name,amount' }
       );
     }
 

@@ -299,6 +299,7 @@ export type Database = {
       }
       expense_rules: {
         Row: {
+          amount: number | null
           amount_type: string
           category_id: string | null
           created_at: string
@@ -313,6 +314,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          amount?: number | null
           amount_type?: string
           category_id?: string | null
           created_at?: string
@@ -327,6 +329,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          amount?: number | null
           amount_type?: string
           category_id?: string | null
           created_at?: string
@@ -501,6 +504,7 @@ export type Database = {
       }
       income_rules: {
         Row: {
+          amount: number | null
           amount_type: string
           created_at: string
           frequency: string
@@ -512,6 +516,7 @@ export type Database = {
           source: string
         }
         Insert: {
+          amount?: number | null
           amount_type?: string
           created_at?: string
           frequency?: string
@@ -523,6 +528,7 @@ export type Database = {
           source?: string
         }
         Update: {
+          amount?: number | null
           amount_type?: string
           created_at?: string
           frequency?: string

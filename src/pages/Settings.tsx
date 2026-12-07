@@ -555,7 +555,8 @@ export default function Settings() {
     const { data: existingRules } = await supabase.
     from('expense_rules').
     select('expense_name').
-    eq('household_id', household.id);
+    eq('household_id', household.id).
+    is('amount', null);
     const existingNames = new Set((existingRules || []).map((r) => r.expense_name.toLowerCase()));
 
     // Build reverse label maps (Hebrew -> English value)
@@ -664,11 +665,12 @@ export default function Settings() {
       frequency: resolveValue(rule.frequency, frequencyReverseMap, 'one_time'),
       amount_type: resolveValue(rule.amount_type, amountTypeReverseMap, 'variable'),
       expense_type: resolveValue(rule.expense_type, expenseTypeReverseMap, 'optional'),
-      payment_method: resolveValue(rule.payment_method, paymentMethodReverseMap, 'credit')
+      payment_method: resolveValue(rule.payment_method, paymentMethodReverseMap, 'credit'),
+      amount: null
     }));
 
     const { error: upsertError } = await supabase.from('expense_rules').upsert(toInsert, {
-      onConflict: 'household_id,expense_name'
+      onConflict: 'household_id,expense_name,amount'
     });
 
     if (upsertError) {
@@ -699,7 +701,8 @@ export default function Settings() {
     const { data: existingRules } = await supabase.
     from('income_rules').
     select('income_name').
-    eq('household_id', household.id);
+    eq('household_id', household.id).
+    is('amount', null);
     const existingNames = new Set((existingRules || []).map((r) => r.income_name.toLowerCase()));
 
     // Build reverse label maps (Hebrew -> English value)
@@ -778,11 +781,12 @@ export default function Settings() {
       frequency: resolveValue(rule.frequency, frequencyReverseMap, 'monthly'),
       amount_type: resolveValue(rule.amount_type, amountTypeReverseMap, 'fixed'),
       payment_method: resolveValue(rule.payment_method, paymentMethodReverseMap, 'salary'),
-      source: resolveValue(rule.source, sourceReverseMap, 'work')
+      source: resolveValue(rule.source, sourceReverseMap, 'work'),
+      amount: null
     }));
 
     const { error: upsertError } = await supabase.from('income_rules').upsert(toInsert, {
-      onConflict: 'household_id,income_name'
+      onConflict: 'household_id,income_name,amount'
     });
 
     if (upsertError) {

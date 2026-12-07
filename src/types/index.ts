@@ -25,6 +25,7 @@ export interface ExpenseRule {
   id: string;
   household_id: string;
   expense_name: string;
+  amount?: number | null; // optional: match only this exact amount
   category_id?: string;
   frequency: Frequency;
   amount_type: AmountType;
@@ -233,6 +234,7 @@ export interface IncomeRule {
   id: string;
   household_id: string;
   income_name: string;
+  amount?: number | null; // optional: match only this exact amount
   frequency: Frequency;
   amount_type: AmountType;
   payment_method: IncomePaymentMethod;
