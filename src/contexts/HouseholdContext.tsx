@@ -34,6 +34,7 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
       .from('household_members')
       .select('household_id')
       .eq('user_id', user.id)
+      .order('joined_at', { ascending: true })
       .limit(1);
 
     const membershipData = membershipArr?.[0];
