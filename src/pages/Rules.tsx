@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
+import { StandingOrderBadge } from '@/components/StandingOrderBadge';
 import { parseRuleAmount, ruleSaveErrorMessage, formatRuleAmount } from '@/lib/ruleMatch';
 import { Search, Edit2, Trash2, Plus, FileText, Download, CheckSquare, Square, Filter, X, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import * as XLSX from 'xlsx';
@@ -32,6 +33,7 @@ export default function Rules() {
   const [filterAmountType, setFilterAmountType] = useState('');
   const [filterExpenseType, setFilterExpenseType] = useState('');
   const [filterPaymentMethod, setFilterPaymentMethod] = useState('');
+  const [filterStandingOrder, setFilterStandingOrder] = useState('');
 
   // Sorting
   const [sortField, setSortField] = useState<'expense_name' | 'category' | 'frequency' | 'expense_type' | 'created_at'>('expense_name');
@@ -45,6 +47,7 @@ export default function Rules() {
   const [bulkAmountType, setBulkAmountType] = useState('');
   const [bulkExpenseType, setBulkExpenseType] = useState('');
   const [bulkPaymentMethod, setBulkPaymentMethod] = useState('');
+  const [bulkStandingOrder, setBulkStandingOrder] = useState('');
 
   // Column visibility from display settings
   const visibleColumns = displaySettings?.expense_rules_columns || ['expense_name', 'category', 'frequency', 'expense_type', 'payment_method', 'credit_card', 'amount_type', 'notes'];
@@ -59,6 +62,7 @@ export default function Rules() {
   const [newRulePaymentMethod, setNewRulePaymentMethod] = useState<PaymentMethod>('credit');
   const [newRuleCreditCardId, setNewRuleCreditCardId] = useState('');
   const [newRuleNotes, setNewRuleNotes] = useState('');
+  const [newRuleStandingOrder, setNewRuleStandingOrder] = useState(false);
 
   // Build label maps including custom options
   const frequencyLabels = useMemo(() => {
@@ -126,6 +130,7 @@ export default function Rules() {
       if (filterAmountType && rule.amount_type !== filterAmountType) return false;
       if (filterExpenseType && rule.expense_type !== filterExpenseType) return false;
       if (filterPaymentMethod && rule.payment_method !== filterPaymentMethod) return false;
+      if (filterStandingOrder && !!rule.is_standing_order !== (filterStandingOrder === 'yes')) return false;
       return true;
     });
 
@@ -164,7 +169,7 @@ export default function Rules() {
     });
 
     return result;
-  }, [rules, searchTerm, filterCategory, filterFrequency, filterAmountType, filterExpenseType, filterPaymentMethod, sortField, sortDirection, categories, frequencyLabels, expenseTypeLabels]);
+  }, [rules, searchTerm, filterCategory, filterFrequency, filterAmountType, filterExpenseType, filterPaymentMethod, filterStandingOrder, sortField, sortDirection, categories, frequencyLabels, expenseTypeLabels]);
 
   const handleSort = (field: typeof sortField) => {
     if (sortField === field) {
@@ -187,10 +192,11 @@ export default function Rules() {
     setFilterAmountType('');
     setFilterExpenseType('');
     setFilterPaymentMethod('');
+    setFilterStandingOrder('');
     setSearchTerm('');
   };
 
-  const hasActiveFilters = filterCategory || filterFrequency || filterAmountType || filterExpenseType || filterPaymentMethod || searchTerm;
+  const hasActiveFilters = filterCategory || filterFrequency || filterAmountType || filterExpenseType || filterPaymentMethod || filterStandingOrder || searchTerm;
 
   const handleAddRule = async () => {
     if (!supabase || !household || !newRuleName.trim()) return;
@@ -206,7 +212,8 @@ export default function Rules() {
       expense_type: newRuleExpenseType,
       payment_method: newRulePaymentMethod,
       credit_card_id: newRuleCreditCardId || null,
-      notes: newRuleNotes.trim() || null
+      notes: newRuleNotes.trim() || null,
+      is_standing_order: newRuleStandingOrder
     });
 
     if (error) alert(ruleSaveErrorMessage(error));
@@ -220,6 +227,7 @@ export default function Rules() {
       setNewRulePaymentMethod('credit');
       setNewRuleCreditCardId('');
       setNewRuleNotes('');
+      setNewRuleStandingOrder(false);
       setShowAddForm(false);
       await loadRules();
     }
@@ -240,7 +248,8 @@ export default function Rules() {
       expense_type: rule.expense_type,
       payment_method: rule.payment_method,
       credit_card_id: rule.credit_card_id || null,
-      notes: rule.notes || null
+      notes: rule.notes || null,
+      is_standing_order: !!rule.is_standing_order
     }).
     eq('id', rule.id);
 
@@ -294,6 +303,7 @@ export default function Rules() {
     if (bulkAmountType) updates.amount_type = bulkAmountType as AmountType;
     if (bulkExpenseType) updates.expense_type = bulkExpenseType as ExpenseType;
     if (bulkPaymentMethod) updates.payment_method = bulkPaymentMethod as PaymentMethod;
+    if (bulkStandingOrder) updates.is_standing_order = bulkStandingOrder === 'yes';
 
     if (Object.keys(updates).length === 0) {
       alert('בחר לפחות שדה אחד לעדכון');
@@ -315,6 +325,7 @@ export default function Rules() {
       setBulkAmountType('');
       setBulkExpenseType('');
       setBulkPaymentMethod('');
+      setBulkStandingOrder('');
     }
     setLoading(false);
   };
@@ -468,6 +479,12 @@ export default function Rules() {
               placeholder="הערה או תיאור קצר"
               value={newRuleNotes}
               onChange={(e) => setNewRuleNotes(e.target.value)} />
+
+              <Select
+              label="הוראת קבע"
+              value={newRuleStandingOrder ? 'yes' : 'no'}
+              onChange={(e) => setNewRuleStandingOrder(e.target.value === 'yes')}
+              options={[{ value: 'no', label: 'לא' }, { value: 'yes', label: 'כן' }]} />
             </div>
             <div data-ev-id="ev_57205bbbf1" className="flex gap-3 mt-4">
               <Button onClick={handleAddRule} disabled={loading || !newRuleName.trim()}>
@@ -556,6 +573,12 @@ export default function Rules() {
               ...Object.entries(paymentMethodLabels).map(([value, label]) => ({ value, label }))]
               } />
 
+              <Select
+              label="הוראת קבע"
+              value={filterStandingOrder}
+              onChange={(e) => setFilterStandingOrder(e.target.value)}
+              options={[{ value: '', label: 'הכל' }, { value: 'yes', label: 'רק הוראות קבע' }, { value: 'no', label: 'בלי הוראות קבע' }]} />
+
             </Card>
           }
 
@@ -631,6 +654,12 @@ export default function Rules() {
                 { value: '', label: 'ללא שינוי' },
                 ...Object.entries(paymentMethodLabels).map(([value, label]) => ({ value, label }))]
                 } />
+
+                  <Select
+                label="הוראת קבע"
+                value={bulkStandingOrder}
+                onChange={(e) => setBulkStandingOrder(e.target.value)}
+                options={[{ value: '', label: 'ללא שינוי' }, { value: 'yes', label: 'כן' }, { value: 'no', label: 'לא' }]} />
 
                   <div data-ev-id="ev_4fd74851d3" className="md:col-span-5 flex justify-end">
                     <Button onClick={handleBulkUpdate} disabled={loading}>
@@ -750,6 +779,7 @@ export default function Rules() {
                       <td data-ev-id="ev_c703844347" className="p-3">
                           <p data-ev-id="ev_d90ce3db6f" className="font-medium text-foreground">{rule.expense_name}</p>
                           {rule.amount != null && <p className="text-xs text-muted-foreground">רק בסכום {formatRuleAmount(rule.amount)}</p>}
+                          {rule.is_standing_order && <StandingOrderBadge />}
                         </td>
                       }
                         {visibleColumns.includes('category') &&
@@ -891,6 +921,12 @@ export default function Rules() {
                 placeholder="הערה או תיאור קצר"
                 value={editingRule.notes || ''}
                 onChange={(e) => setEditingRule({ ...editingRule, notes: e.target.value })} />
+
+                <Select
+                label="הוראת קבע"
+                value={editingRule.is_standing_order ? 'yes' : 'no'}
+                onChange={(e) => setEditingRule({ ...editingRule, is_standing_order: e.target.value === 'yes' })}
+                options={[{ value: 'no', label: 'לא' }, { value: 'yes', label: 'כן' }]} />
 
                 {editingRule.created_at &&
               <p data-ev-id="ev_e74bcb74b2" className="text-xs text-muted-foreground text-center pt-2 border-t border-border">

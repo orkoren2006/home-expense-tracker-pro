@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
+import { StandingOrderBadge } from '@/components/StandingOrderBadge';
 import { findExpenseRule } from '@/lib/ruleMatch';
 import { Search, Filter, Edit2, Trash2, Download, CheckSquare, Square, X, ArrowUpDown, ArrowUp, ArrowDown, Plus, BookOpen } from 'lucide-react';
 import * as XLSX from 'xlsx';
@@ -40,6 +41,7 @@ export default function Expenses() {
   const [filterExpenseType, setFilterExpenseType] = useState('');
   const [filterPaymentMethod, setFilterPaymentMethod] = useState('');
   const [filterCreditCard, setFilterCreditCard] = useState('');
+  const [filterStandingOrder, setFilterStandingOrder] = useState('');
 
   // Bulk selection
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -52,6 +54,7 @@ export default function Expenses() {
   const [bulkCreditCardId, setBulkCreditCardId] = useState('');
   const [bulkBillingMonth, setBulkBillingMonth] = useState('');
   const [bulkNotes, setBulkNotes] = useState('');
+  const [bulkStandingOrder, setBulkStandingOrder] = useState('');
   const [bulkName, setBulkName] = useState('');
   const [showBulkRulePrompt, setShowBulkRulePrompt] = useState(false);
   const [pendingBulkRuleNames, setPendingBulkRuleNames] = useState<string[]>([]);
@@ -82,6 +85,7 @@ export default function Expenses() {
   const [newExpensePaymentMethod, setNewExpensePaymentMethod] = useState<PaymentMethod>('credit');
   const [newExpenseCreditCardId, setNewExpenseCreditCardId] = useState('');
   const [newExpenseNotes, setNewExpenseNotes] = useState('');
+  const [newExpenseStandingOrder, setNewExpenseStandingOrder] = useState(false);
 
   // Build label maps including custom options
   const frequencyLabels = useMemo(() => {
@@ -165,6 +169,7 @@ export default function Expenses() {
       if (filterAmountType && expense.amount_type !== filterAmountType) return false;
       if (filterExpenseType && expense.expense_type !== filterExpenseType) return false;
       if (filterPaymentMethod && expense.payment_method !== filterPaymentMethod) return false;
+      if (filterStandingOrder && !!expense.is_standing_order !== (filterStandingOrder === 'yes')) return false;
       if (filterCreditCard) {
         if (filterCreditCard === '__none__' && expense.credit_card_id) return false;
         if (filterCreditCard !== '__none__' && expense.credit_card_id !== filterCreditCard) return false;
@@ -225,7 +230,7 @@ export default function Expenses() {
     });
 
     return result;
-  }, [expenses, searchTerm, filterCategory, filterFrequency, filterAmountType, filterExpenseType, filterPaymentMethod, filterCreditCard, sortField, sortDirection, categories, creditCards, paymentMethodLabels, frequencyLabels, expenseTypeLabels, amountTypeLabels]);
+  }, [expenses, searchTerm, filterCategory, filterFrequency, filterAmountType, filterExpenseType, filterPaymentMethod, filterCreditCard, filterStandingOrder, sortField, sortDirection, categories, creditCards, paymentMethodLabels, frequencyLabels, expenseTypeLabels, amountTypeLabels]);
 
   const handleSort = (field: ExpenseSortField) => {
     if (sortField === field) {
@@ -262,7 +267,7 @@ export default function Expenses() {
       case 'name':
         return (
           <>
-            <p data-ev-id="ev_70fa7dca00" className="font-medium text-foreground">{expense.name}</p>
+            <p data-ev-id="ev_70fa7dca00" className="font-medium text-foreground">{expense.name} {expense.is_standing_order && <StandingOrderBadge />}</p>
             {expense.notes && visibleColumns.includes('notes') === false &&
             <p data-ev-id="ev_2a454c5750" className="text-xs text-muted-foreground">{expense.notes}</p>
             }
@@ -340,7 +345,7 @@ export default function Expenses() {
   const selectedAmount = filteredExpenses.
   filter((e) => selectedIds.has(e.id)).
   reduce((sum, e) => sum + Number(e.amount), 0);
-  const hasActiveFilters = filterCategory || filterFrequency || filterAmountType || filterExpenseType || filterPaymentMethod || filterCreditCard || searchTerm;
+  const hasActiveFilters = filterCategory || filterFrequency || filterAmountType || filterExpenseType || filterPaymentMethod || filterCreditCard || filterStandingOrder || searchTerm;
 
   const clearFilters = () => {
     setFilterCategory('');
@@ -349,6 +354,7 @@ export default function Expenses() {
     setFilterExpenseType('');
     setFilterPaymentMethod('');
     setFilterCreditCard('');
+    setFilterStandingOrder('');
     setSearchTerm('');
   };
 
@@ -366,6 +372,7 @@ export default function Expenses() {
     setNewExpensePaymentMethod('credit');
     setNewExpenseCreditCardId('');
     setNewExpenseNotes('');
+    setNewExpenseStandingOrder(false);
   };
 
   const proceedToDetails = () => {
@@ -387,6 +394,7 @@ export default function Expenses() {
       setNewExpenseExpenseType(matchingRule.expense_type);
       setNewExpensePaymentMethod(matchingRule.payment_method);
       setNewExpenseNotes(matchingRule.notes || '');
+      setNewExpenseStandingOrder(!!matchingRule.is_standing_order);
     }
 
     setAddStep('details');
@@ -410,7 +418,8 @@ export default function Expenses() {
       expense_type: newExpenseExpenseType,
       payment_method: newExpensePaymentMethod,
       credit_card_id: newExpenseCreditCardId || null,
-      notes: newExpenseNotes.trim() || null
+      notes: newExpenseNotes.trim() || null,
+      is_standing_order: newExpenseStandingOrder
     });
 
     if (!error) {
@@ -439,7 +448,8 @@ export default function Expenses() {
     const ruleFieldsChanged = originalExpense && (
     updatedExpense.category_id !== originalExpense.category_id ||
     updatedExpense.frequency !== originalExpense.frequency ||
-    updatedExpense.amount_type !== originalExpense.amount_type);
+    updatedExpense.amount_type !== originalExpense.amount_type ||
+    !!updatedExpense.is_standing_order !== !!originalExpense.is_standing_order);
 
 
     if (ruleFieldsChanged) {
@@ -468,7 +478,8 @@ export default function Expenses() {
       expense_type: updatedExpense.expense_type,
       payment_method: updatedExpense.payment_method,
       credit_card_id: updatedExpense.credit_card_id || null,
-      notes: updatedExpense.notes
+      notes: updatedExpense.notes,
+      is_standing_order: !!updatedExpense.is_standing_order
     }).
     eq('id', updatedExpense.id);
 
@@ -500,7 +511,8 @@ export default function Expenses() {
         expense_type: pendingExpenseUpdate.expense_type,
         payment_method: pendingExpenseUpdate.payment_method,
         credit_card_id: pendingExpenseUpdate.credit_card_id || null,
-        notes: pendingExpenseUpdate.notes
+        notes: pendingExpenseUpdate.notes,
+        is_standing_order: !!pendingExpenseUpdate.is_standing_order
       }).
       eq('id', existingRule.id);
     } else {
@@ -514,7 +526,8 @@ export default function Expenses() {
         expense_type: pendingExpenseUpdate.expense_type,
         payment_method: pendingExpenseUpdate.payment_method,
         credit_card_id: pendingExpenseUpdate.credit_card_id || null,
-        notes: pendingExpenseUpdate.notes
+        notes: pendingExpenseUpdate.notes,
+        is_standing_order: !!pendingExpenseUpdate.is_standing_order
       });
     }
 
@@ -573,6 +586,7 @@ export default function Expenses() {
     if (bulkCreditCardId) updates.credit_card_id = bulkCreditCardId === '__none__' ? null : bulkCreditCardId;
     if (bulkBillingMonth) updates.billing_month = bulkBillingMonth;
     if (bulkNotes) updates.notes = bulkNotes === '__clear__' ? null : bulkNotes;
+    if (bulkStandingOrder) updates.is_standing_order = bulkStandingOrder === 'yes';
 
     if (Object.keys(updates).length === 0) {
       alert('בחר לפחות שדה אחד לעדכון');
@@ -581,7 +595,7 @@ export default function Expenses() {
     }
 
     // Check if rule-related fields changed
-    const ruleFieldsChanged = bulkCategoryId || bulkFrequency || bulkAmountType;
+    const ruleFieldsChanged = bulkCategoryId || bulkFrequency || bulkAmountType || bulkStandingOrder;
 
     const idsArray = Array.from(selectedIds);
     const { error } = await supabase
@@ -612,6 +626,7 @@ export default function Expenses() {
       setBulkCreditCardId('');
       setBulkBillingMonth('');
       setBulkNotes('');
+      setBulkStandingOrder('');
       setBulkName('');
     }
     setLoading(false);
@@ -630,6 +645,7 @@ export default function Expenses() {
       if (pendingBulkRuleUpdates.expense_type) ruleData.expense_type = pendingBulkRuleUpdates.expense_type;
       if (pendingBulkRuleUpdates.payment_method) ruleData.payment_method = pendingBulkRuleUpdates.payment_method;
       if (pendingBulkRuleUpdates.credit_card_id !== undefined) ruleData.credit_card_id = pendingBulkRuleUpdates.credit_card_id;
+      if (pendingBulkRuleUpdates.is_standing_order !== undefined) ruleData.is_standing_order = pendingBulkRuleUpdates.is_standing_order;
 
       if (existingRule) {
         await supabase.
@@ -645,7 +661,8 @@ export default function Expenses() {
           amount_type: pendingBulkRuleUpdates.amount_type || 'variable',
           expense_type: pendingBulkRuleUpdates.expense_type || 'optional',
           payment_method: pendingBulkRuleUpdates.payment_method || 'credit',
-          credit_card_id: pendingBulkRuleUpdates.credit_card_id || null
+          credit_card_id: pendingBulkRuleUpdates.credit_card_id || null,
+          is_standing_order: !!pendingBulkRuleUpdates.is_standing_order
         });
       }
     }
@@ -873,6 +890,12 @@ export default function Expenses() {
               placeholder="הערה או תיאור קצר"
               value={newExpenseNotes}
               onChange={(e) => setNewExpenseNotes(e.target.value)} />
+
+              <Select
+              label="הוראת קבע"
+              value={newExpenseStandingOrder ? 'yes' : 'no'}
+              onChange={(e) => setNewExpenseStandingOrder(e.target.value === 'yes')}
+              options={[{ value: 'no', label: 'לא' }, { value: 'yes', label: 'כן' }]} />
             </div>
             <div data-ev-id="ev_b867237c23" className="flex gap-3 mt-4">
               <Button onClick={handleAddExpense} disabled={!newExpenseAmount}>
@@ -970,6 +993,12 @@ export default function Expenses() {
                 { value: '', label: 'הכל' },
                 ...Object.entries(paymentMethodLabels).map(([value, label]) => ({ value, label }))]
                 } />
+
+                <Select
+                label="הוראת קבע"
+                value={filterStandingOrder}
+                onChange={(e) => setFilterStandingOrder(e.target.value)}
+                options={[{ value: '', label: 'הכל' }, { value: 'yes', label: 'רק הוראות קבע' }, { value: 'no', label: 'בלי הוראות קבע' }]} />
 
                 <Select
                 label="כרטיס אשראי"
@@ -1086,6 +1115,12 @@ export default function Expenses() {
                 placeholder="הערה חדשה לכל הנבחרים"
                 value={bulkNotes}
                 onChange={(e) => setBulkNotes(e.target.value)} />
+
+                  <Select
+                label="הוראת קבע"
+                value={bulkStandingOrder}
+                onChange={(e) => setBulkStandingOrder(e.target.value)}
+                options={[{ value: '', label: 'ללא שינוי' }, { value: 'yes', label: 'כן' }, { value: 'no', label: 'לא' }]} />
 
                   <div data-ev-id="ev_202a54d725" className="md:col-span-5 flex justify-end">
                     <Button onClick={handleBulkUpdate} disabled={loading}>
@@ -1270,6 +1305,12 @@ export default function Expenses() {
                 placeholder="הערה או תיאור קצר"
                 value={editingExpense.notes || ''}
                 onChange={(e) => setEditingExpense({ ...editingExpense, notes: e.target.value })} />
+
+                <Select
+                label="הוראת קבע"
+                value={editingExpense.is_standing_order ? 'yes' : 'no'}
+                onChange={(e) => setEditingExpense({ ...editingExpense, is_standing_order: e.target.value === 'yes' })}
+                options={[{ value: 'no', label: 'לא' }, { value: 'yes', label: 'כן' }]} />
 
                 {/* Rule indicator */}
                 {findExpenseRule(expenseRules, editingExpense.name, editingExpense.amount) ?

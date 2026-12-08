@@ -26,6 +26,7 @@ export interface ExpenseRule {
   household_id: string;
   expense_name: string;
   amount?: number | null; // optional: match only this exact amount
+  is_standing_order?: boolean; // הוראת קבע - independent of payment_method
   category_id?: string;
   frequency: Frequency;
   amount_type: AmountType;
@@ -53,6 +54,7 @@ export interface Expense {
   import_batch_id?: string;
   created_by?: string;
   created_at?: string;
+  is_standing_order?: boolean; // הוראת קבע - independent of payment_method
 }
 
 export interface DefaultExpenseSettings {

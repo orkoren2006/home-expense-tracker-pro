@@ -299,6 +299,7 @@ export type Database = {
       }
       expense_rules: {
         Row: {
+          is_standing_order: boolean
           amount: number | null
           amount_type: string
           category_id: string | null
@@ -314,6 +315,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          is_standing_order?: boolean
           amount?: number | null
           amount_type?: string
           category_id?: string | null
@@ -329,6 +331,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          is_standing_order?: boolean
           amount?: number | null
           amount_type?: string
           category_id?: string | null
@@ -369,6 +372,7 @@ export type Database = {
       }
       expenses: {
         Row: {
+          is_standing_order: boolean
           amount: number
           amount_type: string
           billing_month: string | null
@@ -387,6 +391,7 @@ export type Database = {
           payment_method: string
         }
         Insert: {
+          is_standing_order?: boolean
           amount: number
           amount_type?: string
           billing_month?: string | null
@@ -405,6 +410,7 @@ export type Database = {
           payment_method?: string
         }
         Update: {
+          is_standing_order?: boolean
           amount?: number
           amount_type?: string
           billing_month?: string | null

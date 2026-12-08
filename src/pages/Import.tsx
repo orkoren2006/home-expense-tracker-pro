@@ -304,7 +304,8 @@ export function ImportExpensesForm() {
         payment_method: exp.payment_method,
         credit_card_id: creditCardId,
         notes: exp.notes || null,
-        import_batch_id: batchId
+        import_batch_id: batchId,
+        is_standing_order: !!findExpenseRule(expenseRules, exp.name, exp.amount)?.is_standing_order
       };
     });
 
