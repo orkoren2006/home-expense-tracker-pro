@@ -68,7 +68,8 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
       ]);
 
       setMembers((membersRes.data ?? []) as HouseholdMember[]);
-      setCategories((categoriesRes.data ?? []) as Category[]);
+      // Sorted here once, so every list and dropdown in the app is alphabetical.
+      setCategories(((categoriesRes.data ?? []) as Category[]).sort((a, b) => a.name.localeCompare(b.name, 'he')));
       setCreditCards((cardsRes.data ?? []) as CreditCard[]);
       setExpenseRules((rulesRes.data ?? []) as ExpenseRule[]);
       setIncomeRules((incomeRulesRes.data ?? []) as IncomeRule[]);

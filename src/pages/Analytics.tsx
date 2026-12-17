@@ -283,7 +283,7 @@ export default function Analytics() {
     return Array.from(catIds).map((id) => ({
       id: id as string,
       name: getCategoryName(id as string)
-    }));
+    })).sort((a, b) => a.name.localeCompare(b.name, 'he'));
   }, [expenses, getCategoryName]);
 
   const uniqueExpenseTypes = Object.entries(EXPENSE_TYPE_LABELS).map(([key, label]) => ({
